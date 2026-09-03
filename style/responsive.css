@@ -1982,7 +1982,8 @@
 
 @media (max-width: 768px) {
   .builder-page-hero {
-    min-height: 58vh;
+    min-height: 0;
+    aspect-ratio: 4 / 3;
   }
 
   .builder-page-hero .page-hero-content {
@@ -1992,6 +1993,10 @@
   .builder-hero-logo {
     width: clamp(82px, 25vw, 124px) !important;
     margin-bottom: 16px;
+  }
+
+  .builder-page-hero > img {
+    object-fit: contain;
   }
 
   .services-image-grid {
@@ -2004,5 +2009,10 @@
 
   .nav-celebration-mark {
     display: grid !important;
+  }
+
+  .nav-celebration-image {
+    width: 104px !important;
+    height: 58px !important;
   }
 }

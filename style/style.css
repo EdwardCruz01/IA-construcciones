@@ -4833,6 +4833,15 @@ body.night-view .page-hero::after {
   font-weight: 900;
 }
 
+.nav-celebration-image {
+  display: block;
+  width: 132px !important;
+  height: 74px !important;
+  object-fit: cover !important;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.28), 0 5px 14px rgba(0,0,0,.18);
+}
+
 @keyframes huanucoBadgePulse {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.08); }
@@ -4868,6 +4877,21 @@ body.night-view .page-hero::after {
 .builder-page-hero h1 {
   margin: 0;
   font-size: clamp(42px, 7vw, 82px);
+}
+
+/* El banner institucional se muestra sin la capa opaca general y conserva su composición completa. */
+.builder-page-hero {
+  min-height: 0;
+  aspect-ratio: 16 / 9;
+  background: #0e2d20;
+}
+
+.builder-page-hero::before {
+  display: none;
+}
+
+.builder-page-hero > img {
+  object-fit: contain;
 }
 
 /* Carruseles de imágenes para los servicios institucionales */

@@ -1487,3 +1487,12 @@ function initPannellumViewers() {
 }
 
 initPannellumViewers();
+
+// Sustituye el distintivo temporal del navbar por la imagen oficial de la celebración.
+document.querySelectorAll(".nav-huanuco").forEach((badge) => {
+  const assetRoot = window.location.pathname.includes("/pages/") ? "../" : "";
+  badge.innerHTML = `<img class="nav-celebration-image" src="${assetRoot}imagenes/logos/huanuco-aniversario.jpg" alt="Aniversario de Huánuco, 15 de agosto">`;
+});
+
+// Retira la firma anterior del footer en todas las páginas.
+document.querySelectorAll(".footer .edu-box").forEach((signature) => signature.remove());
