@@ -4835,8 +4835,8 @@ body.night-view .page-hero::after {
 
 .nav-celebration-image {
   display: block;
-  width: 132px !important;
-  height: 74px !important;
+  width: 160px !important;
+  height: 90px !important;
   object-fit: cover !important;
   border-radius: 6px;
   box-shadow: 0 0 0 1px rgba(255,255,255,.28), 0 5px 14px rgba(0,0,0,.18);
