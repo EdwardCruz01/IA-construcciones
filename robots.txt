@@ -3,4 +3,4 @@ Allow: /
 Disallow: /backups/
 Disallow: /*.backup-before-fix.*
 
-Sitemap: https://iaconstrucciones.com/sitemap.xml
+Sitemap: https://www.iaconstruccionesinmobiliaria.com/sitemap.xml

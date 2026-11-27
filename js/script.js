@@ -109,6 +109,31 @@ window.addEventListener("scroll", () => {
   });
 }, { passive: true });
 
+const companyCover = document.querySelector(".company-cover");
+if (companyCover && header) {
+  const syncCompanyHeaderHeight = () => {
+    document.body.style.setProperty("--company-header-height", `${header.getBoundingClientRect().height}px`);
+  };
+  syncCompanyHeaderHeight();
+  if ("ResizeObserver" in window) new ResizeObserver(syncCompanyHeaderHeight).observe(header);
+  else window.addEventListener("resize", syncCompanyHeaderHeight);
+
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    let coverScrollTicking = false;
+    const animateCompanyCoverOnScroll = () => {
+      if (coverScrollTicking) return;
+      coverScrollTicking = true;
+      requestAnimationFrame(() => {
+        const progress = Math.min(1, Math.max(0, window.scrollY / Math.max(companyCover.offsetHeight, 1)));
+        companyCover.style.setProperty("--cover-scroll", progress.toFixed(3));
+        coverScrollTicking = false;
+      });
+    };
+    window.addEventListener("scroll", animateCompanyCoverOnScroll, { passive: true });
+    animateCompanyCoverOnScroll();
+  }
+}
+
 menuToggle?.addEventListener("click", () => {
   const isOpen = navMenu?.classList.toggle("active");
   document.body.classList.toggle("menu-open", Boolean(isOpen));
@@ -139,6 +164,8 @@ let currentSlide = 0;
 let heroTimer;
 
 function getSlideDuration(slide) {
+  const configuredDuration = Number(slide.closest(".hero")?.dataset.slideInterval);
+  if (Number.isFinite(configuredDuration) && configuredDuration > 0) return configuredDuration;
   const video = slide.querySelector("video");
   if (video && Number.isFinite(video.duration) && video.duration > 0) {
     return Math.max(video.duration * 1000, 4200);
@@ -185,9 +212,15 @@ function startCarousel() {
     return;
   }
 
+  const nextIndex = (currentSlide + 1) % slides.length;
+  const nextImage = slides[nextIndex]?.querySelector("img");
+  const nextReady = nextImage ? nextImage.decode().catch(() => {}) : Promise.resolve();
   heroTimer = setTimeout(() => {
-    showSlide(currentSlide + 1);
-    startCarousel();
+    nextReady.then(() => {
+      if (slides[currentSlide] !== activeSlide) return;
+      showSlide(nextIndex);
+      startCarousel();
+    });
   }, getSlideDuration(activeSlide));
 }
 
@@ -210,7 +243,40 @@ slides.forEach((slide, index) => {
 });
 if (slides.length) {
   playActiveSlideMedia();
-  startCarousel();
+  const firstCoverImage = slides[0].closest(".company-cover")?.querySelector(".hero-slide img");
+  if (firstCoverImage) {
+    firstCoverImage.decode().catch(() => {}).then(() => {
+      requestAnimationFrame(() => requestAnimationFrame(startCarousel));
+    });
+  } else {
+    startCarousel();
+  }
+}
+
+const companyProjectPopup = document.getElementById("companyProjectPopup");
+if (companyProjectPopup) {
+  const popupSessionKey = "ia_company_project_popup_seen";
+  let popupSeen = false;
+  try { popupSeen = sessionStorage.getItem(popupSessionKey) === "1"; } catch (error) { /* Storage may be disabled. */ }
+  if (!popupSeen) {
+    const closePopup = () => {
+      companyProjectPopup.hidden = true;
+      document.body.classList.remove("company-popup-open");
+    };
+    const openPopup = () => {
+      try { sessionStorage.setItem(popupSessionKey, "1"); } catch (error) { /* Keep the dialog usable. */ }
+      companyProjectPopup.hidden = false;
+      document.body.classList.add("company-popup-open");
+      companyProjectPopup.querySelector(".company-project-popup-close")?.focus();
+    };
+    companyProjectPopup.querySelectorAll("[data-close-project-popup]").forEach((control) => {
+      control.addEventListener("click", closePopup);
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !companyProjectPopup.hidden) closePopup();
+    });
+    setTimeout(openPopup, 700);
+  }
 }
 
 const passiveAutoplayVideos = Array.from(document.querySelectorAll("video[autoplay]"))
@@ -286,7 +352,10 @@ async function getVisitCountFromSupabase() {
 async function initVisitCounter() {
   if (!visitCounter) return;
 
-  const supabaseCount = await getVisitCountFromSupabase();
+  const supabaseCount = await Promise.race([
+    getVisitCountFromSupabase(),
+    new Promise((resolve) => setTimeout(() => resolve(null), 3000))
+  ]);
   if (typeof supabaseCount === "number") {
     animateCounter(visitCounter, supabaseCount);
     return;
@@ -921,6 +990,27 @@ contactForm?.addEventListener("submit", async (event) => {
   window.open(`https://wa.me/51${getContactNumber(tipoProyecto)}?text=${encodeURIComponent(whatsappMessage)}`, "_blank");
 });
 
+const companyContactForm = document.getElementById("companyContactForm");
+const requestedService = new URLSearchParams(location.search).get("servicio");
+const companyServiceSelect = companyContactForm?.querySelector('select[name="servicio"]');
+if (companyServiceSelect && requestedService && [...companyServiceSelect.options].some((option) => option.value === requestedService)) {
+  companyServiceSelect.value = requestedService;
+}
+companyContactForm?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const fields = new FormData(companyContactForm);
+  const leadPayload = {
+    nombre: String(fields.get("nombre") || "").trim(),
+    telefono: String(fields.get("telefono") || "").trim(),
+    correo: String(fields.get("correo") || "").trim(),
+    tipo_proyecto: `Constructora — ${String(fields.get("servicio") || "").trim()}`,
+    mensaje: String(fields.get("mensaje") || "").trim(),
+    pagina: location.pathname
+  };
+  sendLeadToSupabase(leadPayload).catch(() => false);
+  window.open(`https://wa.me/51${contactNumbers.constructora}?text=${encodeURIComponent(buildWhatsAppMessage(leadPayload))}`, "_blank", "noopener");
+});
+
 const contactReason = document.getElementById("contactReason");
 const contactReasonActions = document.getElementById("contactReasonActions");
 const contactReasonCall = document.getElementById("contactReasonCall");
@@ -1166,9 +1256,10 @@ const loginForm = document.getElementById("loginForm");
 const authMessage = document.getElementById("authMessage");
 const profileData = document.getElementById("profileData");
 const logoutBtn = document.getElementById("logoutBtn");
-const userStorageKey = "torre89_registered_user";
-const sessionStorageKey = "torre89_active_session";
 const supabaseSessionStorageKey = "torre89_supabase_session";
+// Las cuentas de prueba antiguas guardaban la contraseña en texto plano.
+localStorage.removeItem("torre89_registered_user");
+localStorage.removeItem("torre89_active_session");
 
 if (registerForm && loginForm) {
   loginForm.parentNode.insertBefore(loginForm, registerForm);
@@ -1212,14 +1303,6 @@ function setAuthMessage(message, isError = false) {
   authMessage.style.color = isError ? "#b12b12" : "#2f7d32";
 }
 
-function getRegisteredUser() {
-  try {
-    return JSON.parse(localStorage.getItem(userStorageKey) || "null");
-  } catch (error) {
-    return null;
-  }
-}
-
 function hasSupabaseConfig() {
   return Boolean(supabaseConfig.url && supabaseConfig.anonKey);
 }
@@ -1238,7 +1321,7 @@ function setSupabaseSession(session) {
 }
 
 async function supabaseAuthRequest(endpoint, body) {
-  if (!hasSupabaseConfig()) return null;
+  if (!hasSupabaseConfig()) throw new Error("El acceso no está disponible en este momento.");
 
   const response = await fetch(`${supabaseAuthUrl}${endpoint}`, {
     method: "POST",
@@ -1273,62 +1356,96 @@ async function signInWithSupabase(email, password) {
   return supabaseAuthRequest("/token?grant_type=password", { email, password });
 }
 
+async function refreshSupabaseSession(session) {
+  if (!session?.refresh_token) return null;
+  try {
+    const refreshed = await supabaseAuthRequest("/token?grant_type=refresh_token", {
+      refresh_token: session.refresh_token
+    });
+    setSupabaseSession(refreshed);
+    return refreshed;
+  } catch (error) {
+    localStorage.removeItem(supabaseSessionStorageKey);
+    return null;
+  }
+}
+
 async function getProfileFromSupabase(session) {
   if (!session?.access_token || !session?.user?.id) return null;
 
-  const response = await fetch(`${supabaseRestUrl}/${supabaseConfig.profilesTable}?select=full_name,email,phone,country,occupation&id=eq.${session.user.id}&limit=1`, {
-    headers: {
-      apikey: supabaseConfig.anonKey,
-      Authorization: `Bearer ${session.access_token}`
-    }
-  });
+  try {
+    const response = await fetch(`${supabaseRestUrl}/${supabaseConfig.profilesTable}?select=full_name,email,phone,country,occupation&id=eq.${session.user.id}&limit=1`, {
+      headers: {
+        apikey: supabaseConfig.anonKey,
+        Authorization: `Bearer ${session.access_token}`
+      }
+    });
 
-  if (!response.ok) return null;
-  const rows = await response.json().catch(() => []);
-  const profile = rows[0];
-  if (profile) return profile;
+    if (!response.ok) return null;
+    const rows = await response.json().catch(() => []);
+    const profile = rows[0];
+    if (profile) return profile;
 
-  return {
-    full_name: session.user.user_metadata?.full_name || "",
-    email: session.user.email || "",
-    phone: session.user.user_metadata?.phone || "",
-    country: session.user.user_metadata?.country || "",
-    occupation: session.user.user_metadata?.occupation || ""
-  };
+    return {
+      full_name: session.user.user_metadata?.full_name || "",
+      email: session.user.email || "",
+      phone: session.user.user_metadata?.phone || "",
+      country: session.user.user_metadata?.country || "",
+      occupation: session.user.user_metadata?.occupation || ""
+    };
+  } catch (error) {
+    return null;
+  }
 }
 
 async function getNoticesFromSupabase() {
   if (!hasSupabaseConfig()) return [];
 
-  const response = await fetch(`${supabaseRestUrl}/${supabaseConfig.noticesTable}?select=title,body,notice_type&is_active=eq.true&order=created_at.desc&limit=6`, {
-    headers: {
-      apikey: supabaseConfig.anonKey,
-      Authorization: `Bearer ${supabaseConfig.anonKey}`
-    }
-  });
+  try {
+    const response = await fetch(`${supabaseRestUrl}/${supabaseConfig.noticesTable}?select=title,body,notice_type&is_active=eq.true&order=created_at.desc&limit=6`, {
+      headers: {
+        apikey: supabaseConfig.anonKey,
+        Authorization: `Bearer ${supabaseConfig.anonKey}`
+      }
+    });
 
-  if (!response.ok) return [];
-  return response.json().catch(() => []);
+    if (!response.ok) return [];
+    return response.json().catch(() => []);
+  } catch (error) {
+    return [];
+  }
 }
 
 function renderProfile(user) {
   if (!profileData || !user) return;
-  profileData.innerHTML = `
-    <p><strong>Nombre:</strong> ${user.full_name || user.name || ""}</p>
-    <p><strong>Correo:</strong> ${user.email || ""}</p>
-    <p><strong>Número:</strong> ${user.phone || ""}</p>
-    <p><strong>País:</strong> ${user.country || ""}</p>
-    <p><strong>Ocupación:</strong> ${user.occupation || ""}</p>
-  `;
+  profileData.replaceChildren();
+  [
+    ["Nombre", user.full_name],
+    ["Correo", user.email],
+    ["Número", user.phone],
+    ["País", user.country],
+    ["Ocupación", user.occupation]
+  ].forEach(([label, value]) => {
+    const row = document.createElement("p");
+    const heading = document.createElement("strong");
+    heading.textContent = `${label}: `;
+    row.append(heading, document.createTextNode(value || ""));
+    profileData.appendChild(row);
+  });
 }
 
 function renderNotices(notices) {
   const noticeList = document.querySelector(".notice-list");
   if (!noticeList || !Array.isArray(notices) || !notices.length) return;
 
-  noticeList.innerHTML = notices.map((notice) => `
-    <p><strong>${notice.title || "Aviso"}:</strong> ${notice.body || ""}</p>
-  `).join("");
+  noticeList.replaceChildren();
+  notices.forEach((notice) => {
+    const row = document.createElement("p");
+    const heading = document.createElement("strong");
+    heading.textContent = `${notice.title || "Aviso"}: `;
+    row.append(heading, document.createTextNode(notice.body || ""));
+    noticeList.appendChild(row);
+  });
 }
 
 registerForm?.addEventListener("submit", async (event) => {
@@ -1351,21 +1468,14 @@ registerForm?.addEventListener("submit", async (event) => {
       return;
     }
 
-    setAuthMessage("Registro creado. Si Supabase pide confirmación, revisa tu correo antes de iniciar sesión.");
-    localStorage.setItem(userStorageKey, JSON.stringify(user));
-    return;
+    setAuthMessage("Registro creado. Revisa tu correo para confirmar la cuenta antes de iniciar sesión.");
   } catch (error) {
-    setAuthMessage("Estamos validando la conexión. Tus datos quedaron guardados para continuar la prueba de acceso.", true);
+    setAuthMessage(error.message || "No se pudo crear la cuenta. Inténtalo de nuevo.", true);
   }
-
-  localStorage.setItem(userStorageKey, JSON.stringify(user));
-  localStorage.setItem(sessionStorageKey, user.email);
-  location.href = "perfil.html";
 });
 
 loginForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const user = getRegisteredUser();
   const email = document.getElementById("loginEmail").value.trim().toLowerCase();
   const password = document.getElementById("loginPassword").value;
 
@@ -1375,44 +1485,33 @@ loginForm?.addEventListener("submit", async (event) => {
     location.href = "perfil.html";
     return;
   } catch (error) {
-    // Mantiene un respaldo temporal si la autenticación remota todavía no responde.
+    setAuthMessage(error.message || "No se pudo iniciar sesión. Inténtalo de nuevo.", true);
   }
-
-  if (!user || user.email !== email || user.password !== password) {
-    setAuthMessage("No encontramos esa cuenta. Revisa correo y contraseña.", true);
-    return;
-  }
-
-  localStorage.setItem(sessionStorageKey, user.email);
-  location.href = "perfil.html";
 });
 
 if (profileData) {
   (async () => {
-    const supabaseSession = getSupabaseSession();
+    let supabaseSession = getSupabaseSession();
     if (supabaseSession?.access_token) {
-      const profile = await getProfileFromSupabase(supabaseSession);
+      if (supabaseSession.expires_at && supabaseSession.expires_at * 1000 <= Date.now()) {
+        supabaseSession = await refreshSupabaseSession(supabaseSession);
+      }
+      let profile = await getProfileFromSupabase(supabaseSession);
+      if (!profile && supabaseSession?.refresh_token) {
+        supabaseSession = await refreshSupabaseSession(supabaseSession);
+        profile = await getProfileFromSupabase(supabaseSession);
+      }
       if (profile) {
         renderProfile(profile);
         renderNotices(await getNoticesFromSupabase());
         return;
       }
     }
-
-    const user = getRegisteredUser();
-    const activeSession = localStorage.getItem(sessionStorageKey);
-
-    if (!user || user.email !== activeSession) {
-      location.href = "registro.html";
-      return;
-    }
-
-    renderProfile(user);
+    location.href = "registro.html";
   })();
 }
 
 logoutBtn?.addEventListener("click", () => {
-  localStorage.removeItem(sessionStorageKey);
   localStorage.removeItem(supabaseSessionStorageKey);
   location.href = "registro.html";
 });
