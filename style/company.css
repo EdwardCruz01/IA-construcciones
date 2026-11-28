@@ -391,10 +391,46 @@ body.company-popup-open {overflow:hidden;}
 .company-project-popup-link {display:inline-flex;align-items:center;justify-content:center;gap:14px;min-height:50px;padding:12px 24px;border-radius:999px;background:#a94d14;color:#fff;font-weight:800;box-shadow:0 12px 25px rgba(169,77,20,.25);transition:background .2s ease,transform .2s ease;}
 .company-project-popup-link:hover,.company-project-popup-link:focus-visible {background:#84390d;transform:translateY(-2px);}
 .company-project-popup-close {position:absolute;top:13px;right:13px;z-index:2;width:36px;height:36px;border:1px solid rgba(36,39,39,.2);border-radius:50%;background:#fff;color:#242727;font-size:27px;line-height:1;cursor:pointer;}
+
+/* Contacto directo y transiciones discretas en las páginas institucionales. */
+body.company-site .nav-links > .company-direct-contact,
+body.company-site .company-whatsapp-cta {
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  border:1px solid #d86d21;border-radius:999px;
+  background:linear-gradient(135deg,#c45a17,#9e3d0d) !important;
+  color:#fff !important;font-weight:800;
+  box-shadow:0 12px 25px rgba(129,52,12,.25);
+  transition:transform .25s ease,box-shadow .25s ease,background .25s ease;
+}
+body.company-site .nav-links > .company-direct-contact {padding:9px 18px;white-space:nowrap;}
+body.company-site .company-whatsapp-cta {min-height:50px;padding:12px 24px;margin:0 0 18px;}
+body.company-site .nav-links > .company-direct-contact:hover,
+body.company-site .nav-links > .company-direct-contact:focus-visible,
+body.company-site .company-whatsapp-cta:hover,
+body.company-site .company-whatsapp-cta:focus-visible {transform:translateY(-3px);box-shadow:0 17px 32px rgba(129,52,12,.38);}
+body.company-site .reveal {transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1);}
+body.company-site .gateway-card,
+body.company-site .institutional-service-card,
+body.company-site .service-detail-process-grid article {transition:transform .3s ease,box-shadow .3s ease,border-color .3s ease;}
+body.company-site .gateway-card:hover,
+body.company-site .institutional-service-card:hover,
+body.company-site .service-detail-process-grid article:hover {transform:translateY(-5px);box-shadow:0 22px 42px rgba(35,38,38,.17);border-color:#c99569;}
+body.company-site .institutional-service-card a {display:inline-flex;align-items:center;margin-top:auto;padding:10px 16px;border-radius:999px;background:#303637;color:#fff;transition:background .25s ease,transform .25s ease;}
+body.company-site .institutional-service-card a:hover {background:#a94d14;transform:translateX(3px);}
 @media(max-width:650px) {
   .company-project-popup-card {grid-template-columns:1fr;overflow:auto;}
   .company-project-popup-image {height:190px;min-height:0;}
   .company-project-popup-content {padding:22px 25px 28px;}
   .company-project-popup-logo {height:54px;width:120px;margin-bottom:10px;}
   .company-project-popup-content p {margin-bottom:20px;}
+}
+@media(max-width:760px) {
+  body.company-site .nav-links > .company-direct-contact {margin:12px 0 0;justify-content:center;min-height:50px;background:linear-gradient(135deg,#c45a17,#9e3d0d) !important;}
+}
+@media(prefers-reduced-motion:reduce) {
+  body.company-site .reveal {opacity:1;transform:none;transition:none;}
+  body.company-site .gateway-card,
+  body.company-site .institutional-service-card,
+  body.company-site .service-detail-process-grid article,
+  body.company-site .company-whatsapp-cta {transition:none;}
 }

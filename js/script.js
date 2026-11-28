@@ -94,6 +94,17 @@ function closeMenu() {
   mobileNavFoldToggle?.setAttribute("aria-expanded", "false");
 }
 
+if (document.body.classList.contains("company-site") && navMenu) {
+  const directContact = document.createElement("a");
+  directContact.className = "company-direct-contact";
+  directContact.href = "https://wa.me/51984203758?text=Estoy%20interesado.";
+  directContact.target = "_blank";
+  directContact.rel = "noopener";
+  directContact.textContent = "Contacta ↗";
+  directContact.addEventListener("click", closeMenu);
+  navMenu.appendChild(directContact);
+}
+
 mobileNavFoldToggle?.addEventListener("click", () => {
   const isOpen = mobileNavFold?.classList.toggle("is-open") || false;
   mobileNavFoldToggle.setAttribute("aria-expanded", String(isOpen));
@@ -522,6 +533,12 @@ if (musicPlayer && backgroundAudio && musicToggle) {
   });
 }
 
+if (document.body.classList.contains("company-site")) {
+  document.querySelectorAll(".institutional-service-card, .institutional-contact-details-grid > div, .service-detail-process-grid article, .service-detail-story-image, .service-detail-story-copy, .service-detail-photo-grid img, .company-about-teaser-grid > *, .company-contact-card, .project-areas .gateway-card").forEach((item, index) => {
+    item.classList.add("reveal");
+    item.style.transitionDelay = `${(index % 4) * 90}ms`;
+  });
+}
 const revealItems = document.querySelectorAll(".reveal");
 const revealObserver = new IntersectionObserver((entries) => {
   entries.forEach((entry) => {
@@ -878,7 +895,7 @@ const contactNumbers = {
   oficinas: "933515318",
   local: "905445108",
   "sala-vip": "933515318",
-  constructora: "975862207"
+  constructora: "984203758"
 };
 
 function getContactNumber(value = "") {
