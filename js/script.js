@@ -550,6 +550,48 @@ const revealObserver = new IntersectionObserver((entries) => {
 }, { threshold: 0.14 });
 revealItems.forEach((item) => revealObserver.observe(item));
 
+const mobileServiceGallery = window.matchMedia("(max-width: 760px)");
+document.querySelectorAll(".service-detail-photo-grid").forEach((grid) => {
+  const images = [...grid.querySelectorAll("img")];
+  if (images.length <= 3) return;
+  const originals = images.map((img) => ({ src: img.getAttribute("src"), alt: img.alt, modal: img.dataset.imageModal }));
+  let offset = 0;
+  let timer;
+
+  const showSet = () => {
+    if (!mobileServiceGallery.matches) return;
+    grid.classList.add("gallery-switching");
+    window.setTimeout(() => {
+      if (!mobileServiceGallery.matches) return;
+      images.slice(0, 3).forEach((img, index) => {
+        const item = originals[(offset + index) % originals.length];
+        img.src = item.src;
+        img.alt = item.alt;
+        img.dataset.imageModal = item.modal || item.src;
+      });
+      grid.classList.remove("gallery-switching");
+    }, 230);
+  };
+
+  const syncGallery = () => {
+    window.clearInterval(timer);
+    if (mobileServiceGallery.matches) {
+      originals.forEach((item) => { const preload = new Image(); preload.src = item.src; });
+      timer = window.setInterval(() => { offset = (offset + 1) % originals.length; showSet(); }, 4200);
+    } else {
+      grid.classList.remove("gallery-switching");
+      images.slice(0, 3).forEach((img, index) => {
+        img.src = originals[index].src;
+        img.alt = originals[index].alt;
+        img.dataset.imageModal = originals[index].modal || originals[index].src;
+      });
+      offset = 0;
+    }
+  };
+  mobileServiceGallery.addEventListener("change", syncGallery);
+  syncGallery();
+});
+
 const reelVideos = document.querySelectorAll(".reel-video");
 
 function playReelVideo(video) {
@@ -892,9 +934,9 @@ document.querySelectorAll(".gateway-card, .services-card, .vertical-photo, .stac
 const contactForm = document.getElementById("contactForm");
 const contactNumbers = {
   departamentos: "955042736",
-  oficinas: "933515318",
+  oficinas: "984203758",
   local: "905445108",
-  "sala-vip": "933515318",
+  "sala-vip": "984203758",
   constructora: "984203758"
 };
 
