@@ -319,8 +319,10 @@ if (introCarousel) {
   if (introSlides.length > 1) {
     setInterval(() => {
       introSlides[introSlideIndex].classList.remove("active");
-      introSlideIndex = (introSlideIndex + 1) % introSlides.length;
-      introSlides[introSlideIndex].classList.add("active");
+      setTimeout(() => {
+        introSlideIndex = (introSlideIndex + 1) % introSlides.length;
+        introSlides[introSlideIndex].classList.add("active");
+      }, 360);
     }, 4200);
   }
 }

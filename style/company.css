@@ -448,3 +448,15 @@ body.company-site .institutional-service-card a:hover {background:#a94d14;transf
   body.company-site .service-detail-process-grid article,
   body.company-site .company-whatsapp-cta {transition:none;}
 }
+
+/* Las portadas de servicios conservan su encuadre panorámico en el mosaico. */
+body.company-site .intro-mosaic-slide img {height:auto;aspect-ratio:16/9;object-fit:cover;}
+body.company-site .intro-mosaic-slide {transition:opacity .35s ease,transform .35s ease;}
+body.company-site .intro-mosaic-slide img:nth-child(1) {width:72%;height:auto;top:100px;}
+body.company-site .intro-mosaic-slide img:nth-child(2) {width:54%;height:auto;top:0;}
+body.company-site .intro-mosaic-slide img:nth-child(3) {width:54%;height:auto;right:5%;bottom:0;}
+@media(max-width:720px) {
+  body.company-site .intro-mosaic-slide img:nth-child(1) {width:90%;height:auto;top:98px;}
+  body.company-site .intro-mosaic-slide img:nth-child(2) {width:62%;height:auto;}
+  body.company-site .intro-mosaic-slide img:nth-child(3) {width:65%;height:auto;right:0;bottom:25px;}
+}
