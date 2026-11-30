@@ -318,11 +318,10 @@ if (introCarousel) {
 
   if (introSlides.length > 1) {
     setInterval(() => {
+      const nextIndex = (introSlideIndex + 1) % introSlides.length;
+      introSlides[nextIndex].classList.add("active");
       introSlides[introSlideIndex].classList.remove("active");
-      setTimeout(() => {
-        introSlideIndex = (introSlideIndex + 1) % introSlides.length;
-        introSlides[introSlideIndex].classList.add("active");
-      }, 360);
+      introSlideIndex = nextIndex;
     }, 4200);
   }
 }
